@@ -347,7 +347,7 @@ xyz_pos_t Probe::offset; // Initialized by settings.load()
 
 #endif // HAS_QUIET_PROBING
 
-FORCE_INLINE void probe_specific_action(const bool deploy) {
+FORCE_INLINE bool probe_specific_action(const bool deploy) {
   DEBUG_SECTION(log_psa, "Probe::probe_specific_action", DEBUGGING(LEVELING));
   #if ENABLED(PAUSE_BEFORE_DEPLOY_STOW)
 
@@ -401,7 +401,7 @@ FORCE_INLINE void probe_specific_action(const bool deploy) {
 
   #elif ENABLED(BLTOUCH)
 
-    deploy ? bltouch.deploy() : bltouch.stow();
+    return deploy ? bltouch.deploy() : bltouch.stow();
 
   #elif HAS_Z_SERVO_PROBE
 
@@ -428,6 +428,8 @@ FORCE_INLINE void probe_specific_action(const bool deploy) {
     UNUSED(deploy);
 
   #endif
+
+  return false;
 }
 
 #if ANY(PREHEAT_BEFORE_PROBING, PREHEAT_BEFORE_LEVELING)
@@ -543,7 +545,7 @@ bool Probe::set_deployed(const bool deploy, const bool no_return/*=false*/) {
     if (PROBE_TRIGGERED() == deploy) {
       if (!deploy) endstops.enable_z_probe(false); // Switch off triggered when stowed probes early
                                                    // otherwise an Allen-Key probe can't be stowed.
-      probe_specific_action(deploy);
+      if (probe_specific_action(deploy)) return true;
     }
 
     if (PROBE_TRIGGERED() == deploy) {             // Unchanged after deploy/stow action?
@@ -557,7 +559,7 @@ bool Probe::set_deployed(const bool deploy, const bool no_return/*=false*/) {
 
   #else
 
-    probe_specific_action(deploy);
+    if (probe_specific_action(deploy)) return true;
 
   #endif
 
